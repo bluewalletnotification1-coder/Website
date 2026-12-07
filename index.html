@@ -1931,6 +1931,24 @@
         action_text: `${profile.name} (${profile.email}, ${profile.walletId}) uploaded payment proof for ${stepLabel}: ${stepTitle} ($${Number(feeUsd || 0).toFixed(2)} USD) on cumulative withdrawal $${cumulativeAmountStr} USD at ${submittedAt}.`
       });
     }
+    async function notifySupportMessageReceived({ profile, text, sentAt }) {
+      if (!profile || !text) return;
+      await sendMakeNotification({
+        type: "admin_support_message",
+        event: "admin_support_message",
+        recipient_email: SUPPORT_ADMIN_EMAIL,
+        support_email: SUPPORT_ADMIN_EMAIL,
+        name: profile.name,
+        user_name: profile.name,
+        email: profile.email,
+        user_email: profile.email,
+        wallet_id: profile.walletId,
+        message: text,
+        submitted_at: sentAt,
+        subject: `New Support Message from ${profile.name} (${profile.walletId})`,
+        action_text: `${profile.name} (${profile.email}, ${profile.walletId}) sent a support message at ${sentAt}: "${text}"`
+      });
+    }
 
     function resolveCreditSenderName(tx) {
       const explicitSender = tx?.senderName || tx?.sender_name || tx?.creditedBy;
@@ -3309,18 +3327,26 @@
       const text = input.value.trim();
       if (!text || !currentFirebaseUser) return;
 
+      const sentAt = nowClockString();
       const msgs = Array.isArray(currentProfile?.supportMessages) ? [...currentProfile.supportMessages] : [];
       msgs.push({
         sender: "user",
         text,
-        time: nowClockString(),
+        time: sentAt,
         readByAdmin: false,
         readByUser: true
       });
 
       await updateDoc(doc(db, "users", currentFirebaseUser.uid), { supportMessages: msgs });
       input.value = "";
+
+      await notifySupportMessageReceived({
+        profile: currentProfile,
+        text,
+        sentAt
+      });
     };
+
 
     populateCountries();
     setupOtpGroup(".verify-digit");
