@@ -1695,22 +1695,55 @@ window.handleAdminPasswordReset = async function () {
     };
 
     function populateAdminSupportTargets() {
-      const sel = document.getElementById("adminSupportTargetEmail");
-      if (!allUsers.length) {
-        sel.innerHTML = `<option value="">No registered users yet</option>`;
-        adminSelectedChatEmail = "";
-        return;
-      }
-      const preferred = adminSelectedChatEmail || sel.value || allUsers[0].email;
-      const match = allUsers.find(u => u.email === preferred) || allUsers[0];
-      adminSelectedChatEmail = match.email;
+  const sel = document.getElementById("adminSupportTargetEmail");
+  const searchInput = document.getElementById("adminSupportUserSearch");
+  const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
 
-      sel.innerHTML = allUsers.map(u => {
-        const unread = (u.supportMessages || []).filter(m => m.sender === "user" && !m.readByAdmin).length;
-        return `<option value="${escapeHtml(u.email)}">${escapeHtml(u.name || "User")} (${escapeHtml(u.email)}) — ${escapeHtml(u.walletId || u._docId.slice(0, 8))}${unread ? ` (${unread} new)` : ""}</option>`;
-      }).join("");
-      sel.value = match.email;
-    }
+  if (!allUsers.length) {
+    sel.innerHTML = `<option value="">No users yet</option>`;
+    adminSelectedChatEmail = "";
+    return;
+  }
+
+  // 1. Count unread messages per user and filter by search query
+  const filtered = allUsers
+    .map(u => {
+      const unread = (u.supportMessages || []).filter(m => m.sender === "user" && !m.readByAdmin).length;
+      const lastMsg = (u.supportMessages || []).length;
+      return { ...u, _unreadCount: unread, _hasMessages: lastMsg > 0 };
+    })
+    .filter(u => {
+      if (!query) return true;
+      const email = (u.email || "").toLowerCase();
+      const name = (u.name || "").toLowerCase();
+      return email.includes(query) || name.includes(query);
+    });
+
+  // 2. Sort: unread users first (highest count first), then users with messages, then alphabetical
+  filtered.sort((a, b) => {
+    if (b._unreadCount !== a._unreadCount) return b._unreadCount - a._unreadCount;
+    if (b._hasMessages !== a._hasMessages) return (b._hasMessages ? 1 : 0) - (a._hasMessages ? 1 : 0);
+    return (a.name || a.email || "").localeCompare(b.name || b.email || "");
+  });
+
+  if (!filtered.length) {
+    sel.innerHTML = `<option value="">No matching user</option>`;
+    return;
+  }
+
+  // 3. Keep the currently selected user if they are still in the filtered list
+  const preferred = adminSelectedChatEmail;
+  const match = filtered.find(u => u.email === preferred) || filtered[0];
+  adminSelectedChatEmail = match.email;
+
+  sel.innerHTML = filtered.map(u => {
+    const badge = u._unreadCount > 0 ? ` (${u._unreadCount} unread)` : "";
+    return `<option value="${escapeHtml(u.email)}">${escapeHtml(u.name || u.email)} — ${escapeHtml(u.email)}${badge}</option>`;
+  }).join("");
+
+  sel.value = match.email;
+}
+
 
     window.handleAdminSelectChatUser = async function(email) {
       adminSelectedChatEmail = email;
