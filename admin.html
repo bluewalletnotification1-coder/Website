@@ -588,9 +588,11 @@
     oninput="populateAdminSupportTargets()"
     style="margin-bottom:8px;"
   />
-  <select id="adminSupportTargetEmail">
-  </select>
-</div>
+  <select
+  id="adminSupportTargetEmail"
+  class="form-select"
+  onchange="window.adminSelectSupportTarget(this.value)"
+></select>
 
           <select id="adminSupportTargetEmail" class="form-control" onchange="handleAdminSelectChatUser(this.value)"></select>
         </div>
