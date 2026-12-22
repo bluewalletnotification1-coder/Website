@@ -578,6 +578,20 @@
 
         <div class="form-group" style="margin-bottom:10px;">
           <label class="form-label">Select Conversation</label>
+          <div class="form-group">
+  <label class="form-label">...</label>
+  <input
+    type="text"
+    id="adminSupportUserSearch"
+    class="form-input"
+    placeholder="Search user by email or name..."
+    oninput="populateAdminSupportTargets()"
+    style="margin-bottom:8px;"
+  />
+  <select id="adminSupportTargetEmail">
+  </select>
+</div>
+
           <select id="adminSupportTargetEmail" class="form-control" onchange="handleAdminSelectChatUser(this.value)"></select>
         </div>
 
