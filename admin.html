@@ -1767,6 +1767,29 @@ window.handleAdminPasswordReset = async function () {
         log.scrollTop = log.scrollHeight;
       }
     }
+async function sendReplyEmailNotification(userEmail, userName, replyText) {
+  const webhookUrl = appConfig.makeWebhookUrl || DEFAULT_MAKE_WEBHOOK_URL;
+  if (!webhookUrl || !userEmail) return;
+
+  try {
+    await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        token: appConfig.makeWebhookToken || DEFAULT_MAKE_WEBHOOK_TOKEN,
+        event: "admin_reply",
+        toEmail: userEmail,
+        toName: userName || "User",
+        subject: "New Reply from Support",
+        message: replyText,
+        fromEmail: appConfig.makeFromEmail || "",
+        replyTo: appConfig.makeReplyTo || ""
+      })
+    });
+  } catch (err) {
+    console.error("Failed to trigger reply email webhook:", err);
+  }
+}
 
     window.adminSendOutboundSupport = async function(e) {
       e.preventDefault();
@@ -1788,6 +1811,7 @@ window.handleAdminPasswordReset = async function () {
       });
 
       await updateDoc(doc(db, "users", u._docId), { supportMessages: msgs });
+        await sendReplyEmailNotification(u.email, u.name, text);
       input.value = "";
       notify(`Reply sent to ${u.name || u.email}.`);
     };
